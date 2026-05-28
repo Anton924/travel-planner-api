@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from trip.models import Project, Place
+from trip.services import get_artwork
 
 
 class PlaceListSerializer(serializers.ModelSerializer):
@@ -12,17 +13,20 @@ class PlaceListSerializer(serializers.ModelSerializer):
 class PlaceCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Place
-        fields = ("id", "external_id", "title", "notes", "visited")
+        fields = ("id", "external_id", "notes", "visited")
 
     def validate(self, attrs):
         data = super().validate(attrs)
-        Place.validate_place_limit(
-            self.context["project_id"],
-            serializers.ValidationError
-        )
-        return data
+        count = Place.objects.filter(project_id=self.context["project_id"]).count()
+        Project.validate_place_limit(count + 1, serializers.ValidationError)
 
-        #TODO: external id...
+        artwork = get_artwork(attrs["external_id"])
+        if not artwork:
+            raise serializers.ValidationError(
+                {"external_id": "Artwork not found in Art Institute API"}
+            )
+        attrs["title"] = artwork["title"]
+        return data
 
 
 class PlaceUpdateSerializer(serializers.ModelSerializer):
@@ -58,17 +62,22 @@ class ProjectCreateSerializer(serializers.ModelSerializer):
         fields = ("id", "name", "description", "start_date", "place_ids")
 
     def validate_place_ids(self, value):
-        Project.validate_places_limit(len(value), serializers.ValidationError)
+        Project.validate_place_limit(len(value), serializers.ValidationError)
         return value
 
     def create(self, validated_data):
         place_ids = validated_data.pop("place_ids", [])
         project = Project.objects.create(**validated_data)
         for external_id in place_ids:
+            artwork = get_artwork(external_id)
+            if not artwork:
+                raise serializers.ValidationError(
+                    {"place_ids": f"Artwork {external_id} do not found in Art Institute API"}
+                )
             Place.objects.create(
                 project=project,
                 external_id=external_id,
-                title=f"Artwork {external_id}",
+                title=artwork["title"],
             )
         return project
 
