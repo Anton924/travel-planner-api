@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from trip.models import Project, Place
 
+
 class PlaceListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Place
@@ -29,11 +30,11 @@ class PlaceDetailSerializer(serializers.ModelSerializer):
 
 
 class ProjectListSerializer(serializers.ModelSerializer):
-    places = PlaceListSerializer(many=True)
+    places = PlaceListSerializer(many=True, read_only=True)
 
     class Meta:
         model = Project
-        fields = ("id", "name", "description", "start_date")
+        fields = ("id", "name", "description", "start_date", "places")
 
 
 class ProjectCreateSerializer(serializers.ModelSerializer):
@@ -63,3 +64,17 @@ class ProjectCreateSerializer(serializers.ModelSerializer):
                 title=f"Artwork {external_id}",
             )
         return project
+
+
+class ProjectDetailSerializer(serializers.ModelSerializer):
+    places = PlaceDetailSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Project
+        fields = ("id", "name", "description", "start_date", "places")
+
+
+class ProjectUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Project
+        fields = ("name", "description", "start_date")
