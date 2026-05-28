@@ -14,6 +14,14 @@ class PlaceCreateSerializer(serializers.ModelSerializer):
         model = Place
         fields = ("id", "external_id", "title", "notes", "visited")
 
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        Place.validate_place_limit(
+            self.context["project_id"],
+            serializers.ValidationError
+        )
+        return data
+
         #TODO: external id...
 
 
@@ -50,8 +58,7 @@ class ProjectCreateSerializer(serializers.ModelSerializer):
         fields = ("id", "name", "description", "start_date", "place_ids")
 
     def validate_place_ids(self, value):
-        if len(value) > 10:
-            raise serializers.ValidationError("Project can have maximum 10 places")
+        Project.validate_places_limit(len(value), serializers.ValidationError)
         return value
 
     def create(self, validated_data):
