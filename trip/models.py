@@ -7,8 +7,8 @@ class Project(models.Model):
     start_date = models.DateField(blank=True, null=True)
 
     @staticmethod
-    def validate_place_limit(project_id, error_to_raise):
-        if Place.objects.filter(project_id=project_id).count() >= 10:
+    def validate_place_limit(places_count, error_to_raise):
+        if places_count > 10:
             raise error_to_raise(
                 {"external_id": "Project can have maximum 10 places."}
             )
