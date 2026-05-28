@@ -10,7 +10,7 @@ class Project(models.Model):
         return self.name
 
 
-class Places(models.Model):
+class Place(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="places")
     external_id = models.IntegerField()
     title = models.CharField(max_length=255)
