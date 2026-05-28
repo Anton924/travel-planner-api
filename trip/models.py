@@ -6,6 +6,13 @@ class Project(models.Model):
     description = models.TextField(blank=True, null=True)
     start_date = models.DateField(blank=True, null=True)
 
+    @staticmethod
+    def validate_place_limit(project_id, error_to_raise):
+        if Place.objects.filter(project_id=project_id).count() >= 10:
+            raise error_to_raise(
+                {"external_id": "Project can have maximum 10 places."}
+            )
+
     def __str__(self):
         return self.name
 
