@@ -12,6 +12,10 @@ class Project(models.Model):
             raise error_to_raise(
                 {"external_id": "Project can have maximum 10 places."}
             )
+        elif places_count < 1:
+            raise error_to_raise(
+                {"external_id": "Project has to have minimum 1 place."}
+            )
 
     def __str__(self):
         return self.name
@@ -19,7 +23,7 @@ class Project(models.Model):
 
 class Place(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="places")
-    external_id = models.IntegerField()
+    external_id = models.IntegerField(unique=True)
     title = models.CharField(max_length=255)
     notes = models.TextField(blank=True, default="")
     visited = models.BooleanField(default=False)

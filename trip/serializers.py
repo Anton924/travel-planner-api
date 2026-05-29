@@ -19,6 +19,12 @@ class PlaceCreateSerializer(serializers.ModelSerializer):
         data = super().validate(attrs)
         count = Place.objects.filter(project_id=self.context["project_id"]).count()
         Project.validate_place_limit(count + 1, serializers.ValidationError)
+        if Project.objects.filter(project_id=self.context["project_id"], external_id=attrs["external_id"]).exists():
+            raise serializers.ValidationError(
+                {
+                    "external_id": "This place is already in the project!"
+                }
+            )
 
         artwork = get_artwork(attrs["external_id"])
         if not artwork:
@@ -68,6 +74,12 @@ class ProjectCreateSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         place_ids = validated_data.pop("place_ids", [])
         project = Project.objects.create(**validated_data)
+        if len(place_ids) != len(set(place_ids)):
+            raise serializers.ValidationError(
+                {
+                    "external_id": "Duplicate place ids are not allowed"
+                }
+            )
         for external_id in place_ids:
             artwork = get_artwork(external_id)
             if not artwork:
